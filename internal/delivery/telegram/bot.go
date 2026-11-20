@@ -7,6 +7,7 @@ import (
 	"gachabot/internal/repository"
 	"gachabot/internal/service/artguess"
 	"gachabot/internal/service/duel"
+	"gachabot/internal/service/farewell"
 	"gachabot/internal/service/gacha"
 	"gachabot/internal/service/season"
 	"gachabot/internal/service/spawn"
@@ -29,6 +30,7 @@ type Bot struct {
 	spawnService   *spawn.SpawnService
 	artguess       *artguess.Service
 	season         *season.Service
+	farewell       *farewell.Service
 	adminID        int64
 	adminChatID    int64
 	backupChatID   int64
@@ -59,6 +61,7 @@ func NewBot(repo *repository.PostgresRepo, rdb *redis.Client, gs *gacha.GachaSer
 		spawnService:   sp,
 		artguess:       ag,
 		season:         sv,
+		farewell:       farewell.New(repo),
 		adminID:        cfg.AdminID,
 		// Telegram supergroup IDs are negative; env stores the positive part.
 		adminChatID:    -cfg.SuggestsGroupID,
@@ -177,6 +180,7 @@ func (b *Bot) setupRoutes() {
 
 	// Global message
 	b.bot.Handle("/globalmsg", b.HandleGlobalMsg)
+	b.bot.Handle("/farewell", b.HandleFarewellPreview)
 	b.bot.Handle("\fglobal_cancel", b.HandleGlobalCancel)
 	b.bot.Handle("\fglobal_send", b.HandleGlobalSend)
 

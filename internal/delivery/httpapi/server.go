@@ -17,6 +17,7 @@ import (
 	"gachabot/internal/service/artguess"
 	"gachabot/internal/service/artstore"
 	"gachabot/internal/service/broadcast"
+	"gachabot/internal/service/farewell"
 	"gachabot/internal/service/gacha"
 	"gachabot/internal/service/season"
 	"gachabot/internal/service/spawn"
@@ -35,6 +36,7 @@ type Server struct {
 	artguess  *artguess.Service
 	season    *season.Service
 	broadcast *broadcast.Service
+	farewell  *farewell.Service
 	art       *artstore.Service
 	botToken  string
 	adminID   int64
@@ -46,7 +48,7 @@ type Server struct {
 }
 
 func NewServer(repo *repository.PostgresRepo, rdb *redis.Client, gs *gacha.GachaService, sp *spawn.SpawnService, ag *artguess.Service, sv *season.Service, bc *broadcast.Service, art *artstore.Service, botToken string, adminID int64, cfg config.HTTPConfig, discord config.DiscordConfig, game config.GameConfig, require18Plus bool) *Server {
-	return &Server{repo: repo, rdb: rdb, gacha: gs, spawn: sp, artguess: ag, season: sv, broadcast: bc, art: art, botToken: botToken, adminID: adminID, cfg: cfg, discord: discord, game: game, require18Plus: require18Plus}
+	return &Server{repo: repo, rdb: rdb, gacha: gs, spawn: sp, artguess: ag, season: sv, broadcast: bc, farewell: farewell.New(repo), art: art, botToken: botToken, adminID: adminID, cfg: cfg, discord: discord, game: game, require18Plus: require18Plus}
 }
 
 // Start builds the router and serves in a background goroutine.
@@ -109,6 +111,9 @@ func (s *Server) Start() {
 				r.Post("/admin/season/restart", s.handleAdminSeasonRestart)
 				r.Get("/admin/season/preview", s.handleAdminSeasonPreview)
 				r.Post("/admin/season/finish", s.handleAdminSeasonFinish)
+				r.Get("/admin/farewell", s.handleAdminFarewell)
+				r.Get("/admin/farewell/player/{id}", s.handleAdminFarewellPlayer)
+				r.Get("/admin/farewell/chat/{platform}/{chatId}", s.handleAdminFarewellChat)
 				r.Get("/admin/spawn-config", s.handleGetSpawnConfig)
 				r.Put("/admin/spawn-config", s.handlePutSpawnConfig)
 				r.Get("/admin/artguess-config", s.handleGetArtGuessConfig)
